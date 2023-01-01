@@ -154,13 +154,17 @@ export async function checkPasswordExposure(password: string, opts: PwnedOptions
     const sep = line.indexOf(':')
     if (sep === -1) continue
     bucketSize += 1
+
+    // Keep counting after a match: `bucketSize` is the transparency receipt
+    // shown in the UI ("N suffixes compared"), so it must be the real size of
+    // the bucket, not the position of the match within it.
+    if (found) continue
     const suffix = line.slice(0, sep).trim().toUpperCase()
     if (suffix !== parts.suffix) continue
     const parsed = Number.parseInt(line.slice(sep + 1).trim(), 10)
     // Padded entries are emitted with a count of 0 — they are noise, not hits.
     occurrences = Number.isFinite(parsed) ? parsed : 0
     found = occurrences > 0
-    break
   }
 
   if (bucketSize === 0) {
