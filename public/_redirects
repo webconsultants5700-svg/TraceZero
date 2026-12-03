@@ -1,0 +1,4 @@
+# Cloudflare Pages SPA fallback.
+# The router is History-API based, so a hard refresh on /audit or /reports must
+# serve index.html with a 200 (not a 404 page) and let the client route.
+/*    /index.html   200

@@ -1,0 +1,206 @@
+/**
+ * TraceZero — shared domain types.
+ *
+ * Important product invariant: no type in this file is allowed to reference a
+ * raw password. Password checks are represented by metadata only.
+ */
+
+export type RiskLevel = 'low' | 'moderate' | 'high' | 'critical'
+
+export type Severity = 'info' | 'low' | 'moderate' | 'high' | 'critical'
+
+export type CategoryId =
+  | 'password_security'
+  | 'username_exposure'
+  | 'public_footprint'
+  | 'privacy_config'
+  | 'security_practices'
+
+export type PlatformCategory =
+  | 'developer'
+  | 'social'
+  | 'creative'
+  | 'professional'
+  | 'community'
+  | 'gaming'
+
+/** How a platform result was produced. Only `api` results can be server-verified. */
+export type CheckMethod = 'api' | 'manual'
+
+/**
+ * confirmed      — an API returned HTTP 200 for this exact username (server-verified)
+ * not_found      — an API returned HTTP 404 (server-verified absence)
+ * self_reported  — the user opened the manual link and asserted the account exists
+ * manual         — a verification link is provided, nobody has checked it yet
+ * unavailable    — an automated check was attempted but could not complete
+ */
+export type CheckStatus = 'confirmed' | 'not_found' | 'self_reported' | 'manual' | 'unavailable'
+
+export interface PlatformResult {
+  platformId: string
+  name: string
+  category: PlatformCategory
+  status: CheckStatus
+  /** Always present: the URL a human can open to verify with their own eyes. */
+  profileUrl: string
+  method: CheckMethod
+  /** Human-readable context. Never fabricated — states exactly what happened. */
+  detail: string | null
+  checkedAt: string
+  /** Identity-linkage weight of the platform (0..1). See lib/platforms.ts. */
+  sensitivity: number
+  /** Structured public facts, only when an API genuinely returned them. */
+  facts: Record<string, string> | null
+}
+
+export interface FootprintSummary {
+  totalPlatforms: number
+  automated: number
+  confirmed: number
+  notFound: number
+  unavailable: number
+  manual: number
+  /** 0..100 sensitivity-weighted share of consulted platforms where the username exists. */
+  exposureIndex: number
+}
+
+export interface FootprintScan {
+  id: string
+  username: string
+  startedAt: string
+  finishedAt: string
+  results: PlatformResult[]
+  summary: FootprintSummary
+  /** True when at least one automated endpoint answered (200 or 404). */
+  verified: boolean
+}
+
+export type StrengthLabel = 'very weak' | 'weak' | 'fair' | 'strong' | 'excellent'
+
+/**
+ * Metadata about a password exposure check. Deliberately excludes any value
+ * derived from the full password (no hash, no suffix, no length).
+ */
+export interface PasswordCheck {
+  id: string
+  checkedAt: string
+  breached: boolean
+  occurrences: number
+  /** The 5-character SHA-1 prefix that was sent over the wire. Shown in the UI. */
+  prefix: string
+  strengthBits: number
+  strengthLabel: StrengthLabel
+  /** Local-only strength signals used by the risk engine after the input is cleared. */
+  entropyScore: number
+}
+
+export type AuditAnswerMap = Record<string, string>
+
+export interface AssessmentSnapshot {
+  id: string
+  at: string
+  score: number
+  protection: number
+  level: RiskLevel
+  coverage: number
+  hasData: boolean
+  categories: { id: CategoryId; risk: number; assessed: boolean }[]
+  trigger: 'audit' | 'footprint' | 'password' | 'manual'
+}
+
+export interface AuditRecord {
+  id: string
+  completedAt: string
+  answers: AuditAnswerMap
+  score: number
+  level: RiskLevel
+  coverage: number
+}
+
+export interface Finding {
+  id: string
+  category: CategoryId
+  severity: Severity
+  title: string
+  detail: string
+  /** Concrete, non-generic advice. */
+  recommendation: string
+  /** Where the signal came from, so the user can audit our reasoning. */
+  source: 'audit' | 'password-api' | 'footprint-api' | 'local'
+}
+
+export interface Recommendation {
+  id: string
+  priority: 'now' | 'soon' | 'later'
+  title: string
+  action: string
+  /** Estimated risk-score points recoverable (transparent, shown in UI). */
+  impact: number
+  category: CategoryId
+}
+
+export interface CategoryScore {
+  id: CategoryId
+  label: string
+  /** Configured weight in the model (percent). */
+  weight: number
+  /** Weight actually used after excluding unassessed categories. */
+  appliedWeight: number
+  /** 0..100 — higher means more risk. */
+  risk: number
+  assessed: boolean
+  /** Plain-language reasons behind the number. */
+  evidence: string[]
+  /** Signals contributing, for the methodology page. */
+  sources: ('audit' | 'password' | 'footprint')[]
+}
+
+export interface RiskAssessment {
+  score: number
+  protection: number
+  level: RiskLevel
+  /** Share of model weight backed by real evidence (0..1). */
+  coverage: number
+  hasData: boolean
+  categories: CategoryScore[]
+  findings: Finding[]
+  recommendations: Recommendation[]
+  computedAt: string
+}
+
+export type ReducedMotionPref = 'auto' | 'on' | 'off'
+
+export interface Settings {
+  displayName: string
+  reducedMotion: ReducedMotionPref
+  /** Auto-purge local history older than this many days. 0 = keep everything. */
+  retentionDays: number
+}
+
+export interface AppState {
+  schemaVersion: number
+  settings: Settings
+  footprintScans: FootprintScan[]
+  passwordChecks: PasswordCheck[]
+  audits: AuditRecord[]
+  snapshots: AssessmentSnapshot[]
+  draftAnswers: AuditAnswerMap
+}
+
+export interface ReportSubject {
+  label: string
+  username: string | null
+}
+
+export interface TraceZeroReport {
+  schema: string
+  generatedAt: string
+  app: { name: string; version: string; processing: 'client-side' }
+  subject: ReportSubject
+  assessment: RiskAssessment
+  footprint: FootprintScan | null
+  password: PasswordCheck | null
+  auditAnswers: AuditAnswerMap
+  limitations: string[]
+  disclosures: string[]
+}

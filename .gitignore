@@ -1,0 +1,32 @@
+node_modules
+dist
+dist-ssr
+.wrangler
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+coverage
+*.log
+npm-debug.log*
+.vite
+
+# Local credentials & private keys
+.env.local
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+
+# OS-generated files
+Thumbs.db
+Desktop.ini
+.AppleDouble
+.LSOverride
+
+# Editor/IDE local state
+.vscode/
+.idea/
