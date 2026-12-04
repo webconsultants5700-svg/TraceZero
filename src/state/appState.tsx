@@ -27,6 +27,7 @@ import {
   withDraftAnswer,
   withFootprintScan,
   withPasswordCheck,
+  withUpdatedFootprintScan,
   withoutDraftAnswer,
 } from './appStateCore'
 
@@ -34,6 +35,8 @@ interface AppStateContextValue {
   state: AppState
   addPasswordCheck: (check: PasswordCheck) => void
   addFootprintScan: (scan: FootprintScan) => void
+  /** Replace an existing scan, e.g. after a manual verdict. No duplicate row. */
+  updateFootprintScan: (scan: FootprintScan) => void
   addAudit: (record: AuditRecord) => void
   /** Set or replace a draft audit answer. Invalid question/option ids are ignored. */
   setDraftAnswer: (questionId: string, optionId: string) => void
@@ -54,6 +57,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const addFootprintScan = useCallback((scan: FootprintScan) => {
     setState((current) => withFootprintScan(current, scan))
+  }, [])
+
+  const updateFootprintScan = useCallback((scan: FootprintScan) => {
+    setState((current) => withUpdatedFootprintScan(current, scan))
   }, [])
 
   const addAudit = useCallback((record: AuditRecord) => {
@@ -77,6 +84,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       state,
       addPasswordCheck,
       addFootprintScan,
+      updateFootprintScan,
       addAudit,
       setDraftAnswer,
       clearDraftAnswer,
@@ -86,6 +94,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       state,
       addPasswordCheck,
       addFootprintScan,
+      updateFootprintScan,
       addAudit,
       setDraftAnswer,
       clearDraftAnswer,

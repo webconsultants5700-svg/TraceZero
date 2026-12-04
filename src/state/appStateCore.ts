@@ -52,6 +52,23 @@ export function withFootprintScan(state: AppState, scan: FootprintScan): AppStat
   return { ...state, footprintScans: prepend(state.footprintScans, scan) }
 }
 
+/**
+ * Replace a stored scan in place, keyed by id.
+ *
+ * Manual verification edits an existing scan. Appending it again via
+ * `withFootprintScan` would create a duplicate history row for every verdict
+ * click, so that path is deliberately separate. An unknown id is ignored.
+ */
+export function withUpdatedFootprintScan(state: AppState, scan: FootprintScan): AppState {
+  if (!state.footprintScans.some((existing) => existing.id === scan.id)) return state
+  return {
+    ...state,
+    footprintScans: state.footprintScans.map((existing) =>
+      existing.id === scan.id ? scan : existing,
+    ),
+  }
+}
+
 /** Append to audit history. Draft answers are handled separately — see `clearDraft`. */
 export function withAudit(state: AppState, record: AuditRecord): AppState {
   return { ...state, audits: prepend(state.audits, record) }

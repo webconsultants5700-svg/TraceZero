@@ -67,7 +67,8 @@ function scan(results: PlatformResult[], verified: boolean): FootprintScan {
     summary: {
       totalPlatforms: results.length,
       automated: results.filter((r) => r.method === 'api').length,
-      confirmed: present.length,
+      confirmed: results.filter((r) => r.status === 'confirmed' && r.method === 'api').length,
+      selfReported: results.filter((r) => r.status === 'self_reported' && r.method === 'manual').length,
       notFound: results.filter((r) => r.status === 'not_found').length,
       unavailable: results.filter((r) => r.status === 'unavailable').length,
       manual: results.filter((r) => r.status === 'manual').length,

@@ -55,10 +55,21 @@ export interface PlatformResult {
 
 export interface FootprintSummary {
   totalPlatforms: number
+  /** Results produced by an automated platform adapter. */
   automated: number
+  /**
+   * API-verified only: an endpoint returned HTTP 200 for this exact handle.
+   * Self-attested verdicts are counted separately in `selfReported` and must
+   * never be presented as independently verified.
+   */
   confirmed: number
+  /** User-asserted accounts. Evidence is real, but it is not server-verified. */
+  selfReported: number
+  /** HTTP 404 from an API, plus accounts the user marked as not found. */
   notFound: number
+  /** Automated checks that were attempted but could not complete. */
   unavailable: number
+  /** Links nobody has adjudicated yet. Unknown, never "safe". */
   manual: number
   /** 0..100 sensitivity-weighted share of consulted platforms where the username exists. */
   exposureIndex: number

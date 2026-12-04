@@ -59,6 +59,7 @@ function scan(overrides: Partial<FootprintScan> = {}): FootprintScan {
       totalPlatforms: 0,
       automated: 0,
       confirmed: 0,
+      selfReported: 0,
       notFound: 0,
       unavailable: 0,
       manual: 0,
