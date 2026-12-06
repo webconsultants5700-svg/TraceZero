@@ -67,6 +67,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: true,
   },
   {
+    to: '/privacy-config',
+    label: 'Privacy configuration',
+    short: 'Privacy',
+    icon: Lock,
+    description: 'Device and platform privacy settings, self-reported',
+    primary: false,
+  },
+  {
     to: '/reports',
     label: 'Reports',
     short: 'Reports',

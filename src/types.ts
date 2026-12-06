@@ -203,14 +203,56 @@ export interface ReportSubject {
   username: string | null
 }
 
+/**
+ * Redacted password metadata for reports and exports.
+ *
+ * Deliberately excludes the 5-character SHA-1 `prefix` (a fragment of a
+ * password hash), the record `id`, and the internal `entropyScore`. A report
+ * carries only the verdict — never anything derived from the password value.
+ */
+export interface PasswordReportSummary {
+  checkedAt: string
+  breached: boolean
+  occurrences: number
+  strengthBits: number
+  strengthLabel: StrengthLabel
+}
+
+/**
+ * Category row for the report's "assessed vs unassessed" breakdown.
+ *
+ * `risk` is null when a category carried no evidence, so an unmeasured area can
+ * never be mistaken for a zero-risk result. This is a view over the risk
+ * engine's `CategoryScore` output — not a second scoring model.
+ */
+export interface ReportCategoryRow {
+  id: CategoryId
+  label: string
+  weight: number
+  assessed: boolean
+  /** 0..100 risk, or null when the category was not assessed (never 0). */
+  risk: number | null
+  appliedWeight: number
+}
+
 export interface TraceZeroReport {
+  /** Stable schema identifier, e.g. 'tracezero.report'. */
   schema: string
+  /** Incremented on any breaking change to this export's shape. */
+  schemaVersion: number
   generatedAt: string
+  /** Newest completed evidence timestamp, or null when nothing is on record. */
+  assessmentDate: string | null
   app: { name: string; version: string; processing: 'client-side' }
   subject: ReportSubject
+  /** Engine output with the hash prefix redacted from evidence strings. */
   assessment: RiskAssessment
+  /** Null-safe category breakdown: unassessed areas have risk null, never 0. */
+  categoryBreakdown: ReportCategoryRow[]
   footprint: FootprintScan | null
-  password: PasswordCheck | null
+  /** Redacted password verdict — no prefix, hash or internal signals. */
+  password: PasswordReportSummary | null
+  /** Completed audit answers only. Drafts are never exported. */
   auditAnswers: AuditAnswerMap
   limitations: string[]
   disclosures: string[]

@@ -85,7 +85,7 @@ export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
     short: 'Config',
     weight: 15,
     description:
-      'Browser hardening, tracking limits, app permissions and third-party OAuth grants — the settings layer that limits passive collection.',
+      'Browser hardening, tracking limits, app permissions, third-party OAuth grants and the privacy settings inside the platforms you use — the settings layer that limits passive collection.',
   },
   security_practices: {
     id: 'security_practices',
@@ -403,7 +403,7 @@ export const AUDIT_SECTIONS: AuditSection[] = [
   {
     id: 'privacy_config',
     label: CATEGORY_META.privacy_config.label,
-    blurb: 'The settings layer that limits passive data collection.',
+    blurb: 'Device-level settings plus the privacy controls inside each platform.',
     questions: [
       {
         id: 'pc-browser',
@@ -493,6 +493,236 @@ export const AUDIT_SECTIONS: AuditSection[] = [
             title: 'Connected apps with standing access',
             detail: 'A forgotten OAuth grant is persistent access that survives password changes.',
             recommendation: 'Audit connected apps now and revoke anything unfamiliar — this takes about five minutes.',
+          }),
+        ],
+      },
+
+      // ------------------------------------------------ platform settings
+      //
+      // Phase 6: the settings layer *inside* social platforms, as opposed to
+      // the device/browser layer above. These live in the same section on
+      // purpose — the risk engine takes one weighted mean over all of them, so
+      // privacy configuration stays a single category at its existing 15%.
+      //
+      // Provenance: none of these can be verified by TraceZero. An answer here
+      // is self-reported at best, and unanswered means unassessed. There is no
+      // `confirmed` state for this category; `confirmed` is reserved for
+      // API-verified results (see CheckStatus in types.ts).
+      {
+        id: 'pcx-visibility',
+        prompt: 'Who can see the posts on the accounts you use most?',
+        weight: 0.7,
+        options: [
+          opt('private', 'Private or friends-only everywhere', 0.1),
+          opt('mixed', 'Public on some accounts, private on others', 0.45, {
+            title: 'Mixed post visibility',
+            detail:
+              'A single public account is enough to expose routine, location and associations that the private ones were meant to keep in.',
+            recommendation:
+              'Set the public account to friends-only unless it is deliberately a professional or pseudonymous identity.',
+          }),
+          opt('public', 'Public by default', 0.8, {
+            title: 'Posts are public by default',
+            detail:
+              'Public-by-default accounts are indexed, scraped and archived continuously, long after you change the setting.',
+            recommendation:
+              'Switch the default audience to friends/followers and review the last year of posts before assuming it took effect.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-search',
+        prompt: 'Can search engines index your profiles?',
+        weight: 0.7,
+        options: [
+          opt('off', 'Indexing disabled or opted out', 0.1),
+          opt('unknown', 'I have never checked', 0.5, {
+            title: 'Search indexing is unchecked',
+            detail:
+              'Profiles are search-indexable by default on most networks, which makes a name search the easiest way to find everything else.',
+            recommendation:
+              'Find the "search engine visibility" or "public search listing" option on each account and turn it off.',
+          }),
+          opt('on', 'My profiles appear in search results', 0.8, {
+            title: 'Profiles are search-engine indexed',
+            detail:
+              'Indexed profiles let anyone join a name to a face, employer and social circle without ever logging in.',
+            recommendation:
+              'Disable search indexing, then request removal of already-cached pages from the major engines.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-discoverability',
+        prompt: 'Can people find your account by phone number or email?',
+        weight: 0.7,
+        options: [
+          opt('off', 'Both lookups disabled', 0.05),
+          opt('partial', 'One of the two is enabled', 0.45, {
+            title: 'One contact-based lookup is open',
+            detail:
+              'Phone and email lookup turn a contact list — or a leaked address book — into a map of accounts.',
+            recommendation:
+              'Disable both phone and email discoverability; people who know you can search your handle.',
+          }),
+          opt('on', 'Both enabled', 0.85, {
+            title: 'Contact-based discovery is fully open',
+            detail:
+              'Anyone holding your number or address can match it to your account, and upload contact lists that do the same for others.',
+            recommendation: 'Turn off both lookup options in privacy settings, per account.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-contact',
+        prompt: 'Is your phone number or personal email visible on any profile?',
+        weight: 0.7,
+        options: [
+          opt('hidden', 'Neither is visible', 0.05),
+          opt('some', 'On one older profile', 0.5, {
+            title: 'Contact details left on an old profile',
+            detail:
+              'Old profiles are rarely revisited, so exposed contact details there stay exposed and are the first thing a scraper finds.',
+            recommendation:
+              'Remove the number and email from that profile, or delete the profile if you no longer use it.',
+          }),
+          opt('visible', 'Visible on profiles I still use', 0.85, {
+            title: 'Personal contact details are public',
+            detail:
+              'A public number or address feeds SIM-swap attempts, phishing and data-broker records simultaneously.',
+            recommendation:
+              'Remove them today and move contact to a dedicated alias address where it is genuinely needed.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-profile-fields',
+        prompt: 'Do your profiles list birth date, hometown or employer?',
+        weight: 0.7,
+        options: [
+          opt('minimal', 'None of these', 0.1),
+          opt('some', 'One or two of them', 0.45, {
+            title: 'Identifying profile fields are public',
+            detail:
+              'Birth date, hometown and employer are the standard answers to account-recovery questions and the standard inputs to identity resolution.',
+            recommendation: 'Remove birth year and hometown at minimum, and keep the full date private.',
+          }),
+          opt('full', 'Birth date and employer are listed', 0.8, {
+            title: 'Full identity fields on a public profile',
+            detail:
+              'Date of birth plus employer is often enough to answer recovery questions or impersonate you convincingly to a help desk.',
+            recommendation:
+              'Strip the exact birth date and employer, or restrict them to a trusted audience, and change any recovery answers built on them.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-location',
+        prompt: 'Do your posts or profile share your location?',
+        weight: 0.7,
+        options: [
+          opt('off', 'Location off, no geotags', 0.05),
+          opt('occasional', 'Occasionally geotagged or checked in', 0.5, {
+            title: 'Occasional location sharing',
+            detail:
+              'A handful of check-ins is enough to establish home, workplace and routine without any single post looking sensitive.',
+            recommendation:
+              'Strip location from past posts and turn off precise location for the camera and the app.',
+          }),
+          opt('on', 'Live location or frequent geotags', 0.85, {
+            title: 'Routine location is published',
+            detail:
+              'Repeated location posts build a movement profile that reveals when a home is empty and where you can be found.',
+            recommendation:
+              'Turn off location sharing entirely, remove existing geotags, and avoid posting location in real time.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-thirdparty',
+        prompt: 'Have you reviewed third-party apps connected to your social accounts?',
+        weight: 0.7,
+        options: [
+          opt('yes', 'Reviewed this year and revoked the unused', 0.1),
+          opt('rarely', 'Reviewed once, a long time ago', 0.5, {
+            title: 'Stale third-party connections',
+            detail:
+              'Social logins issued years ago can still read profile data, friend lists or post history after you stop using the app.',
+            recommendation:
+              'Open the connected-apps page on each network and revoke anything you do not recognise or need.',
+          }),
+          opt('no', 'Never reviewed', 0.8, {
+            title: 'Unreviewed social app access',
+            detail:
+              'Every forgotten integration is standing access that survives a password change and is a common source of scraped profile data.',
+            recommendation:
+              'Revoke all third-party access you do not actively use, then re-grant only what you need.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-datasharing',
+        prompt: 'Have you limited ad personalisation and data sharing with partners?',
+        weight: 0.7,
+        options: [
+          opt('off', 'Turned off wherever it is offered', 0.1),
+          opt('partial', 'Off on some accounts only', 0.45, {
+            title: 'Partial ad-tracking opt-out',
+            detail:
+              'Partners combine data across the accounts where sharing is still on, so a partial opt-out leaves most of the profile intact.',
+            recommendation:
+              'Apply the same ad and partner-data settings on every account, and re-check after major app updates.',
+          }),
+          opt('on', 'Left at the default', 0.75, {
+            title: 'Default data-sharing settings',
+            detail:
+              'Defaults are chosen to maximise sharing: off-platform activity, partner audiences and ad profiles are all on unless changed.',
+            recommendation:
+              'Turn off ad personalisation and "share data with partners" in each account, then clear the existing ad profile.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-tagging',
+        prompt: 'Who can tag or mention you?',
+        weight: 0.7,
+        options: [
+          opt('review', 'Only people I know, with review before posting', 0.1),
+          opt('friends', 'Anyone I follow can tag me freely', 0.4, {
+            title: 'Open tagging by connections',
+            detail:
+              'Tags attach your name to content you did not write, and tag spam is a standard route to a fake profile built on your identity.',
+            recommendation:
+              'Enable tag review so nothing appears on your profile until you approve it.',
+          }),
+          opt('anyone', 'Anyone can tag or mention me', 0.7, {
+            title: 'Unrestricted tagging',
+            detail:
+              'Untrusted tags let a stranger attach your name to a scam, a false statement or an impersonation attempt.',
+            recommendation:
+              'Restrict tagging to people you know and turn on review-before-posting.',
+          }),
+        ],
+      },
+      {
+        id: 'pcx-audience',
+        prompt: 'Have you reviewed the audience of your older posts?',
+        weight: 0.7,
+        options: [
+          opt('yes', 'Reviewed and restricted old posts', 0.1),
+          opt('some', 'Some old posts are still public', 0.5, {
+            title: 'Old public posts remain',
+            detail:
+              'Posts made before a privacy change keep their original audience; changing the default does not retroactively hide them.',
+            recommendation:
+              'Use the "limit past posts" or audience-review tool, then check the result manually.',
+          }),
+          opt('no', 'Never reviewed', 0.7, {
+            title: 'Post history is unaudited',
+            detail:
+              'Years of posts written under looser defaults are still readable and searchable under the current profile.',
+            recommendation:
+              'Bulk-restrict past posts to friends, then delete anything that identifies your address, employer or routine.',
           }),
         ],
       },
